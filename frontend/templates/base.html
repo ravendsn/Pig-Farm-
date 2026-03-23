@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}PigTrack{% endblock %} — Farm Management</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+
+{% if session.farmer_id %}
+<!-- Sidebar -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <span class="brand-icon">🐷</span>
+    <div>
+      <div class="brand-name">PigTrack</div>
+      <div class="brand-farm">{{ session.farm_name }}</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a href="{{ url_for('pigs.dashboard') }}" class="nav-link {% if request.endpoint == 'pigs.dashboard' %}active{% endif %}">
+      <i class="bi bi-speedometer2"></i> Dashboard
+    </a>
+    <a href="{{ url_for('pigs.pigs_list') }}" class="nav-link {% if 'pig' in request.endpoint %}active{% endif %}">
+      <i class="bi bi-grid-3x3-gap"></i> My Pigs
+    </a>
+    <a href="{{ url_for('pigs.pig_add') }}" class="nav-link {% if request.endpoint == 'pigs.pig_add' %}active{% endif %}">
+      <i class="bi bi-plus-circle"></i> Add Pig
+    </a>
+    <a href="{{ url_for('reports.reports') }}" class="nav-link {% if request.endpoint == 'reports.reports' %}active{% endif %}">
+      <i class="bi bi-bar-chart-line"></i> Reports
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="farmer-info">
+      <div class="farmer-avatar">{{ session.farmer_name[0] }}</div>
+      <div>
+        <div class="farmer-name">{{ session.farmer_name }}</div>
+        <a href="{{ url_for('auth.logout') }}" class="logout-link">Sign out</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile top bar -->
+<div class="topbar d-lg-none">
+  <button class="burger" id="burgerBtn"><i class="bi bi-list"></i></button>
+  <span class="topbar-title">🐷 PigTrack</span>
+  <a href="{{ url_for('auth.logout') }}" class="topbar-logout"><i class="bi bi-box-arrow-right"></i></a>
+</div>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+{% endif %}
+
+<main class="{% if session.farmer_id %}main-content{% endif %}">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-container">
+        {% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+            {{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

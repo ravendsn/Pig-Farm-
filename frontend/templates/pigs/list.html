@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}My Pigs{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>My Pigs 🐷</h2>
+    <div class="page-subtitle">{{ pigs|length }} pig(s) found</div>
+  </div>
+  <a href="{{ url_for('pigs.pig_add') }}" class="btn-farm"><i class="bi bi-plus-lg"></i> Add Pig</a>
+</div>
+
+<!-- Search & filter -->
+<form method="GET" class="search-bar">
+  <input type="text" name="q" class="form-control" placeholder="Search name, tag or breed..." value="{{ q }}">
+  <select name="breed" class="form-select" style="max-width:170px;">
+    <option value="">All Breeds</option>
+    {% for b in breeds %}
+    <option value="{{ b.breed }}" {% if breed_filter == b.breed %}selected{% endif %}>{{ b.breed }}</option>
+    {% endfor %}
+  </select>
+  <select name="status" class="form-select" style="max-width:140px;">
+    <option value="">All Status</option>
+    <option value="Active"   {% if status_filter=='Active'   %}selected{% endif %}>Active</option>
+    <option value="Pregnant" {% if status_filter=='Pregnant' %}selected{% endif %}>Pregnant</option>
+    <option value="Sold"     {% if status_filter=='Sold'     %}selected{% endif %}>Sold</option>
+    <option value="Deceased" {% if status_filter=='Deceased' %}selected{% endif %}>Deceased</option>
+  </select>
+  <button type="submit" class="btn-farm btn-farm-sm"><i class="bi bi-search"></i> Search</button>
+  {% if q or breed_filter or status_filter %}
+  <a href="{{ url_for('pigs.pigs_list') }}" class="btn-outline-farm btn-farm-sm">Clear</a>
+  {% endif %}
+</form>
+
+{% if pigs %}
+<div class="row g-3">
+  {% for pig in pigs %}
+  <div class="col-6 col-sm-4 col-md-3 col-xl-2">
+    <a href="{{ url_for('pigs.pig_profile', pig_id=pig.id) }}" class="pig-card">
+      <div class="pig-avatar">{{ '🐷' if pig.gender == 'Female' else '🐗' }}</div>
+      <div class="pig-tag">{{ pig.tag_id }}</div>
+      <div class="pig-name">{{ pig.name or 'Unnamed' }}</div>
+      <div class="pig-breed">{{ pig.breed }}</div>
+      <div class="mt-2 d-flex align-items-end justify-content-between">
+        <div>
+          <span class="pig-weight">{{ pig.weight_kg }}</span>
+          <span class="pig-weight-unit">kg</span>
+        </div>
+        <span class="badge-status status-{{ pig.status }}">{{ pig.status }}</span>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state mt-5">
+  <div class="empty-icon">🐷</div>
+  <h5>No pigs found</h5>
+  <p>{% if q or breed_filter or status_filter %}Try adjusting your filters.{% else %}Add your first pig to get started!{% endif %}</p>
+  <a href="{{ url_for('pigs.pig_add') }}" class="btn-farm mt-3"><i class="bi bi-plus-lg"></i> Add Pig</a>
+</div>
+{% endif %}
+{% endblock %}

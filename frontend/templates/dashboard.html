@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Dashboard 🌾</h2>
+    <div class="page-subtitle">Good day, {{ session.farmer_name }}! Here's your farm overview.</div>
+  </div>
+  <a href="{{ url_for('pigs.pig_add') }}" class="btn-farm"><i class="bi bi-plus-lg"></i> Add Pig</a>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card stat-total">
+      <div class="stat-icon">🐷</div>
+      <div class="stat-value">{{ total }}</div>
+      <div class="stat-label">Total Pigs</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card stat-boars">
+      <div class="stat-icon">♂️</div>
+      <div class="stat-value">{{ boars }}</div>
+      <div class="stat-label">Boars</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card stat-sows">
+      <div class="stat-icon">♀️</div>
+      <div class="stat-value">{{ sows }}</div>
+      <div class="stat-label">Sows</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card stat-weight">
+      <div class="stat-icon">⚖️</div>
+      <div class="stat-value">{{ avg_w }}</div>
+      <div class="stat-label">Avg Weight (kg)</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Breed chart -->
+  <div class="col-md-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-pie-chart me-2 text-clay"></i>Pigs by Breed</div>
+      <div class="card-body d-flex align-items-center justify-content-center" style="min-height:220px;">
+        {% if breeds %}
+          <canvas
+            id="breedChart"
+            style="max-height:220px;"
+            data-labels='{{ breeds | map(attribute="breed") | list | tojson }}'
+            data-values='{{ breeds | map(attribute="cnt") | list | tojson }}'
+          ></canvas>
+        {% else %}
+          <div class="empty-state"><div class="empty-icon">📊</div><p>No data yet</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Weight trend chart -->
+  <div class="col-md-7">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-graph-up me-2 text-clay"></i>Average Weight Trend (kg)</div>
+      <div class="card-body" style="min-height:220px;">
+        {% if monthly %}
+          <canvas
+            id="weightChart"
+            style="max-height:220px;"
+            data-months='{{ monthly | map(attribute="month") | list | tojson }}'
+            data-avgs='{{ monthly | map(attribute="avg_w") | list | tojson }}'
+          ></canvas>
+        {% else %}
+          <div class="empty-state"><div class="empty-icon">📈</div><p>Log weights to see trend</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Upcoming vaccinations -->
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-shield-plus me-2 text-clay"></i>Upcoming Vaccinations</div>
+      <div class="card-body p-0">
+        {% if upcoming %}
+          <ul class="list-group list-group-flush">
+            {% for v in upcoming %}
+            <li class="list-group-item d-flex align-items-center justify-content-between py-3 px-4">
+              <div>
+                <div class="fw-600">{{ v.vaccine_name }}</div>
+                <div style="font-size:.8rem;color:#888;">{{ v.tag_id }} — {{ v.name or 'Unnamed' }}</div>
+              </div>
+              <span style="font-size:.8rem;font-weight:600;color:var(--terracotta);">{{ v.due_date }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="empty-state py-4"><div class="empty-icon">💉</div><p>No upcoming vaccinations</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent health events -->
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-heart-pulse me-2 text-clay"></i>Recent Health Events</div>
+      <div class="card-body p-0">
+        {% if recent_health %}
+          <ul class="list-group list-group-flush">
+            {% for h in recent_health %}
+            <li class="list-group-item d-flex align-items-center justify-content-between py-3 px-4">
+              <div>
+                <div class="fw-600">{{ h.event_type }}</div>
+                <div style="font-size:.8rem;color:#888;">{{ h.tag_id }} — {{ h.name or 'Unnamed' }}</div>
+              </div>
+              <span style="font-size:.8rem;color:#aaa;">{{ h.event_date }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="empty-state py-4"><div class="empty-icon">🏥</div><p>No health events logged</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const COLORS = ['#C1672B','#E8A045','#6B8F5E','#5B9BD5','#E87461','#A0522D','#4A6741'];
+
+const breedCanvas = document.getElementById('breedChart');
+if (breedCanvas) {
+  const labels = JSON.parse(breedCanvas.dataset.labels || '[]');
+  const values = JSON.parse(breedCanvas.dataset.values || '[]');
+
+  if (labels.length && values.length) {
+    new Chart(breedCanvas, {
+      type: 'doughnut',
+      data: {
+        labels: labels,
+        datasets:[{ data: values, backgroundColor: COLORS, borderWidth: 2, borderColor:'#fff' }]
+      },
+      options:{ plugins:{ legend:{ position:'bottom', labels:{ font:{size:12}, padding:12 }}}, cutout:'60%' }
+    });
+  }
+}
+
+const weightCanvas = document.getElementById('weightChart');
+if (weightCanvas) {
+  const months = JSON.parse(weightCanvas.dataset.months || '[]').reverse();
+  const avgs = JSON.parse(weightCanvas.dataset.avgs || '[]').map(Number).reverse();
+
+  if (months.length && avgs.length) {
+    new Chart(weightCanvas, {
+      type: 'line',
+      data: {
+        labels: months,
+        datasets:[{ label:'Avg Weight (kg)', data: avgs,
+          borderColor:'#C1672B', backgroundColor:'rgba(193,103,43,.1)',
+          tension: .4, fill: true, pointBackgroundColor:'#C1672B', pointRadius:5 }]
+      },
+      options:{ plugins:{legend:{display:false}}, scales:{y:{beginAtZero:false, grid:{color:'#f0ebe4'}}}, responsive:true }
+    });
+  }
+}
+</script>
+{% endblock %}

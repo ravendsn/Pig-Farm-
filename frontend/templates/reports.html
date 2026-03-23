@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Reports 📊</h2>
+    <div class="page-subtitle">Farm summaries and insights</div>
+  </div>
+  <form method="GET" class="d-flex align-items-center gap-2">
+    <label style="font-size:.875rem;font-weight:500;">Month:</label>
+    <select name="month" class="form-select" style="width:auto;" onchange="this.form.submit()">
+      {% for m in months %}
+      <option value="{{ m.m }}" {% if m.m == month %}selected{% endif %}>{{ m.m }}</option>
+      {% endfor %}
+      {% if not months %}
+      <option value="{{ month }}">{{ month }}</option>
+      {% endif %}
+    </select>
+  </form>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Health summary -->
+  <div class="col-md-4">
+    <div class="report-card h-100">
+      <h5 style="font-family:'Syne',sans-serif;margin-bottom:16px;">🏥 Health Events</h5>
+      {% if health_summary %}
+        {% for h in health_summary %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+          <span>{{ h.event_type }}</span>
+          <span class="badge" style="background:var(--terracotta);color:#fff;">{{ h.cnt }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state py-3"><p>No health events this month</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Breeding summary -->
+  <div class="col-md-4">
+    <div class="report-card h-100">
+      <h5 style="font-family:'Syne',sans-serif;margin-bottom:16px;">🐣 Breeding Events</h5>
+      {% if breeding_summary %}
+        {% for b in breeding_summary %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+          <div>
+            <div>{{ b.event_type }}</div>
+            {% if b.total_litter %}<div style="font-size:.78rem;color:#888;">{{ b.total_litter }} piglets total</div>{% endif %}
+          </div>
+          <span class="badge" style="background:var(--sage);color:#fff;">{{ b.cnt }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state py-3"><p>No breeding events this month</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Sold pigs -->
+  <div class="col-md-4">
+    <div class="report-card h-100">
+      <h5 style="font-family:'Syne',sans-serif;margin-bottom:16px;">💰 Sold Pigs</h5>
+      {% if sold %}
+        {% for p in sold %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom" style="font-size:.875rem;">
+          <div>
+            <div class="fw-600">{{ p.tag_id }} — {{ p.name or 'Unnamed' }}</div>
+            <div style="color:#888;font-size:.78rem;">{{ p.breed }} · {{ p.weight_kg }} kg</div>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state py-3"><p>No sold pigs recorded</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Weight growth table -->
+<div class="card">
+  <div class="card-header">⚖️ Weight Summary — {{ month }}</div>
+  <div class="card-body p-0">
+    {% if weight_summary %}
+    <div class="table-responsive">
+      <table class="table table-farm mb-0">
+        <thead><tr>
+          <th>Tag ID</th><th>Name</th><th>Breed</th>
+          <th>Min (kg)</th><th>Max (kg)</th><th>Avg (kg)</th><th>Gain</th><th>Logs</th>
+        </tr></thead>
+        <tbody>
+        {% for w in weight_summary %}
+        <tr>
+          <td><a href="{{ url_for('pigs.pig_profile', pig_id=loop.index) }}" style="color:var(--terracotta);font-weight:600;">{{ w.tag_id }}</a></td>
+          <td>{{ w.name or '—' }}</td>
+          <td>{{ w.breed }}</td>
+          <td>{{ '%.1f'|format(w.min_w) }}</td>
+          <td>{{ '%.1f'|format(w.max_w) }}</td>
+          <td><strong>{{ '%.1f'|format(w.avg_w) }}</strong></td>
+          <td>
+            {% set gain = w.max_w - w.min_w %}
+            <span style="color:{{ 'var(--sage)' if gain >= 0 else 'var(--blush)' }};font-weight:600;">
+              {{ '+' if gain >= 0 else '' }}{{ '%.1f'|format(gain) }} kg
+            </span>
+          </td>
+          <td>{{ w.logs }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state py-5">
+      <div class="empty-icon">📊</div>
+      <p>No weight data for {{ month }}. Log weights on each pig's profile page.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
